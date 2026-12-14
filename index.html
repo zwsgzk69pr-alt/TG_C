@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b1423">
+  <title>Laboratorio de coloración de grafos</title>
+  <style>@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+:root {
+  color-scheme: dark;
+  --background: #091321;
+  --panel: #101e30;
+  --panel-light: #15263a;
+  --panel-border: #273a4f;
+  --field: #0c1828;
+  --cyan: #63d5ce;
+  --cyan-dim: rgba(99, 213, 206, .13);
+  --text: #eaf3f7;
+  --muted: #8da1b5;
+  --faint: #60778d;
+  --orange: #f2ae65;
+  --radius: 13px;
+  --body-font: 'DM Sans', Arial, sans-serif;
+  --display-font: 'Space Grotesk', 'DM Sans', sans-serif;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  min-width: 320px;
+  background:
+    radial-gradient(ellipse 70% 45% at 72% 4%, rgba(36, 83, 109, .18), transparent 65%),
+    var(--background);
+  color: var(--text);
+  font-family: var(--body-font);
+  line-height: 1.5;
+}
+button, input, textarea, select { font: inherit; }
+button { cursor: pointer; }
+button:disabled { opacity: .38; cursor: not-allowed; }
+button:focus-visible, input:focus-visible, select:focus-visible,
+textarea:focus-visible, .graph-node:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+}
+button, a { -webkit-tap-highlight-color: transparent; }
+.app { max-width: 1570px; margin: 0 auto; padding: 0 38px; }
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 94px;
+  border-bottom: 1px solid rgba(154, 185, 203, .13);
+}
+.brand { display: inline-flex; align-items: center; gap: 13px; color: inherit; text-decoration: none; }
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(99, 213, 206, .35);
+  border-radius: 10px;
+  background: var(--cyan-dim);
+  color: var(--cyan);
+}
+.brand-mark svg { width: 33px; height: 33px; }
+.brand-copy { display: flex; flex-direction: column; line-height: 1.2; gap: 4px; }
+.brand-copy strong { font-family: var(--display-font); font-size: 19px; font-weight: 700; letter-spacing: .035em; }
+.brand-copy strong span { color: var(--cyan); }
+.brand-copy small { color: var(--faint); font-size: 9px; letter-spacing: .21em; font-weight: 800; }
+.header-tags { display: flex; gap: 10px; }
+.header-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid #26384b;
+  padding: 9px 13px;
+  border-radius: 7px;
+  color: #a4b4c5;
+  font-size: 11px;
+  letter-spacing: .045em;
+}
+.tag-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 10px rgba(99, 213, 206, .45); }
+
+.page-heading { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 38px 0 32px; }
+.eyebrow { display: flex; align-items: center; gap: 11px; color: var(--cyan); font-size: 10px; letter-spacing: .21em; font-weight: 800; }
+.eyebrow-line { width: 25px; height: 1px; background: var(--cyan); }
+h1, h2, p { margin-top: 0; }
+h1, h2 { font-family: var(--display-font); }
+h1 { font-size: clamp(33px, 3.4vw, 52px); letter-spacing: -.05em; line-height: 1.13; margin: 13px 0 11px; font-weight: 700; }
+h1 span { color: var(--cyan); }
+.page-heading p { margin: 0; color: var(--muted); font-size: 13px; max-width: 660px; line-height: 1.75; }
+.heading-decor { font: 500 24px var(--display-font); color: #37556d; letter-spacing: .04em; white-space: nowrap; }
+
+.workspace-layout { display: grid; grid-template-columns: 335px minmax(0, 1fr); gap: 20px; align-items: start; }
+.sidebar, .main-column { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.panel { background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--radius); overflow: hidden; }
+.control-panel { padding: 23px; }
+.section-heading { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 24px; }
+.section-number { display: grid; place-items: center; flex: 0 0 31px; height: 31px; border-radius: 7px; border: 1px solid #315367; background: #142e40; color: var(--cyan); font: 700 12px var(--display-font); }
+.section-heading h2 { font-size: 17px; letter-spacing: -.028em; margin: 0 0 2px; font-weight: 700; }
+.section-heading p { margin: 0; color: var(--muted); font-size: 11px; }
+.field-label { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 11px; font-weight: 800; letter-spacing: .02em; margin: 0 0 9px; }
+.field-label span { color: var(--faint); font-size: 10px; font-weight: 500; white-space: nowrap; }
+.field { display: block; width: 100%; min-width: 0; border: 1px solid #2a4055; border-radius: 7px; background: var(--field); color: #edf6f8; padding: 12px 13px; outline: none; transition: border-color .2s, box-shadow .2s; font-size: 12px; }
+.field:hover { border-color: #456377; }
+.field:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(99, 213, 206, .09); }
+.field::placeholder { color: #60788e; }
+.field-textarea { resize: vertical; min-height: 138px; margin: 0; font-family: var(--display-font); letter-spacing: .04em; line-height: 1.8; }
+#vertices-input { margin-bottom: 19px; }
+.input-help { font-size: 10px; color: var(--faint); margin: 10px 0 16px; line-height: 1.6; }
+.input-help code { color: #b4d4e1; background: #1a3043; padding: 2px 5px; border-radius: 3px; }
+.button { display: inline-flex; justify-content: center; align-items: center; gap: 9px; min-height: 43px; padding: 11px 14px; border-radius: 7px; border: 1px solid transparent; font-size: 12px; font-weight: 800; transition: background .16s, border-color .16s, transform .16s; }
+.button:not(:disabled):active { transform: translateY(1px); }
+.button-full { width: 100%; }
+.button-secondary { color: #b6ece8; background: #193c49; border-color: #28646e; }
+.button-secondary:hover { background: #21515c; }
+.button-primary { background: var(--cyan); color: #08252b; border-color: var(--cyan); font-size: 13px; min-height: 47px; }
+.button-primary:hover { background: #83e4dc; }
+.button-quiet { background: transparent; color: #8ca9bd; margin-top: 8px; }
+.button-quiet:hover { color: #eaf3f7; background: #1b3044; }
+.button-outline { margin-top: 14px; border: 1px dashed #466378; background: transparent; color: #b9cddd; }
+.button-outline:hover { background: #1b3345; border-color: var(--cyan); color: var(--cyan); }
+.button-icon, .plus-icon { font-size: 17px; line-height: .8; }
+.run-symbol { font-size: 11px; }
+.subdivider { height: 1px; background: var(--panel-border); margin: 21px 0 17px; }
+.examples-label { margin-bottom: 11px; }
+.examples { display: flex; flex-wrap: wrap; gap: 7px; }
+.example-chip { padding: 7px 9px; border-radius: 6px; border: 1px solid #30485e; background: #17293e; color: #b9cddd; font-size: 10px; transition: .18s ease; }
+.example-chip:hover { color: var(--cyan); border-color: #55999d; background: #1a3945; }
+.select-wrap { position: relative; }
+.select-wrap:after { content: '⌄'; pointer-events: none; position: absolute; right: 14px; top: 7px; color: var(--cyan); font-size: 21px; }
+.select-wrap select { appearance: none; cursor: pointer; padding-right: 35px; }
+.algorithm-description { margin: 14px 0 20px; padding: 12px 13px; border-left: 2px solid #4abdb8; border-radius: 0 6px 6px 0; background: rgba(99, 213, 206, .065); color: #a3bece; font-size: 11px; line-height: 1.7; min-height: 77px; }
+.mode-selector { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mode-button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 11px 4px 9px; background: var(--field); border: 1px solid #2b4054; border-radius: 8px; color: #8099ac; transition: background .15s, color .15s, border-color .15s; }
+.mode-button span { font-size: 21px; line-height: 1; }
+.mode-button small { font-size: 10px; }
+.mode-button:hover { background: #1b3546; color: var(--text); }
+.mode-button.active { color: var(--cyan); background: rgba(99, 213, 206, .1); border-color: #4c9997; }
+
+.canvas-panel { min-height: 620px; }
+.canvas-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 20px; border-bottom: 1px solid var(--panel-border); }
+.canvas-title { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.live-indicator { flex: none; width: 9px; height: 9px; background: var(--cyan); border-radius: 50%; box-shadow: 0 0 0 5px rgba(99, 213, 206, .1); }
+.canvas-title h2 { font-size: 14px; margin: 0 0 3px; font-weight: 700; }
+.canvas-title p { color: var(--faint); font-size: 11px; line-height: 1.3; margin: 0; }
+.canvas-actions { display: flex; gap: 7px; }
+.icon-action { display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; background: #172b3f; border: 1px solid #2d465b; border-radius: 6px; color: #b6c9d8; font-size: 11px; white-space: nowrap; }
+.icon-action:hover { color: var(--cyan); border-color: #4a8c91; }
+.icon-action.danger-action:hover { border-color: #b76b78; color: #f19baa; }
+.graph-stage {
+  position: relative;
+  height: 510px;
+  overflow: hidden;
+  background-color: #0c1b2b;
+  background-image:
+    linear-gradient(rgba(85, 141, 158, .065) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(85, 141, 158, .065) 1px, transparent 1px),
+    linear-gradient(rgba(85, 141, 158, .04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(85, 141, 158, .04) 1px, transparent 1px),
+    radial-gradient(ellipse at center, #112b3b 0%, #0c1b2b 70%);
+  background-size: 90px 90px, 90px 90px, 18px 18px, 18px 18px, auto;
+  touch-action: none;
+}
+.graph-stage:before, .graph-stage:after { content: ''; position: absolute; pointer-events: none; background: rgba(67, 112, 133, .1); z-index: 0; }
+.graph-stage:before { top: 50%; left: 0; right: 0; height: 1px; }
+.graph-stage:after { left: 50%; top: 0; bottom: 0; width: 1px; }
+#graph-svg { position: relative; width: 100%; height: 100%; overflow: visible; z-index: 1; display: block; user-select: none; }
+.stage-corner { position: absolute; width: 17px; height: 17px; z-index: 2; pointer-events: none; border-color: #477b8c; border-style: solid; opacity: .65; }
+.top-left { top: 14px; left: 14px; border-width: 1px 0 0 1px; }
+.top-right { top: 14px; right: 14px; border-width: 1px 1px 0 0; }
+.bottom-left { bottom: 14px; left: 14px; border-width: 0 0 1px 1px; }
+.bottom-right { bottom: 14px; right: 14px; border-width: 0 1px 1px 0; }
+.axis-label { position: absolute; color: #3d647a; font: 700 9px var(--display-font); z-index: 1; pointer-events: none; }
+.axis-x { top: 51%; right: 25px; }
+.axis-y { top: 23px; left: 51%; }
+.stage-footer { position: absolute; bottom: 21px; left: 31px; right: 31px; display: flex; justify-content: space-between; pointer-events: none; font: 600 9px var(--display-font); color: #496d80; letter-spacing: .15em; z-index: 2; }
+.edge-visible { stroke: #547e92; stroke-width: 2.3; stroke-linecap: round; opacity: .86; pointer-events: none; }
+.edge-hit { stroke: transparent; stroke-width: 18; cursor: inherit; }
+.graph-stage[data-mode='delete'] .edge-hit { cursor: pointer; }
+.graph-stage[data-mode='delete'] .edge:hover .edge-visible { stroke: #f08d99; stroke-width: 4; }
+.graph-node { cursor: grab; }
+.graph-node:active { cursor: grabbing; }
+.graph-stage[data-mode='connect'] .graph-node,
+.graph-stage[data-mode='delete'] .graph-node { cursor: pointer; }
+.node-ring { fill: rgba(10, 31, 46, .65); stroke: #426c80; stroke-width: 1.4; stroke-dasharray: 3 4; transition: stroke .15s; }
+.node-disk { stroke: #70b1ba; stroke-width: 2; transition: fill .2s, stroke .2s; }
+.node-label { font: 700 19px var(--display-font); fill: #e9fbfa; pointer-events: none; }
+.graph-node:hover .node-ring, .graph-node.is-selected .node-ring { stroke: var(--cyan); stroke-width: 2.5; stroke-dasharray: none; }
+.graph-node.is-pending .node-ring { stroke: var(--orange); stroke-width: 3; stroke-dasharray: none; }
+.graph-node.is-pending .node-disk { stroke: var(--orange); }
+.graph-node.is-colored .node-disk { stroke: rgba(255, 255, 255, .72); }
+.graph-node.is-colored .node-label { fill: #0b2331; }
+.empty-state { position: absolute; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 7px; text-align: center; z-index: 1; top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+.empty-state[hidden] { display: none; }
+.empty-symbol { font-size: 48px; color: #527b8c; line-height: 1.1; }
+.empty-state strong { font: 600 17px var(--display-font); color: #adc7d4; white-space: nowrap; }
+.empty-state p { font-size: 12px; color: var(--faint); margin: 0; white-space: nowrap; }
+.status-bar { display: flex; align-items: center; justify-content: space-between; gap: 15px; min-height: 50px; padding: 12px 19px; border-top: 1px solid var(--panel-border); }
+.status-text { display: flex; align-items: center; gap: 10px; min-width: 0; color: #a4bacc; font-size: 11px; }
+.status-pulse { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #77cfa5; }
+.status-label { color: #5d7b8d; font: 700 9px var(--display-font); white-space: nowrap; letter-spacing: .1em; }
+.error-text { color: #f1a0aa; }
+
+.metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
+.metric-card { min-width: 0; background: var(--panel); border: 1px solid var(--panel-border); border-radius: 10px; padding: 16px 19px 15px; }
+.metric-top { display: flex; align-items: center; justify-content: space-between; gap: 5px; color: #8da6b7; font-size: 9px; font-weight: 800; letter-spacing: .11em; }
+.metric-icon { color: #538da0; font-size: 22px; line-height: 1; }
+.metric-card strong { display: block; margin: 8px 0 0; font: 700 36px/1.1 var(--display-font); letter-spacing: -.05em; }
+.metric-card small { color: var(--faint); font-size: 10px; }
+.highlight-metric { border-color: #396775; background: linear-gradient(115deg, #153744, #112537); }
+.highlight-metric strong, .highlight-metric .metric-icon { color: var(--cyan); }
+
+.result-panel { padding: 23px 25px; }
+.results-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.small-eyebrow { font-size: 9px; letter-spacing: .17em; }
+.results-header h2 { font-size: 20px; letter-spacing: -.035em; margin: 7px 0 0; }
+.result-pill { font-size: 9px; font-weight: 800; letter-spacing: .09em; white-space: nowrap; padding: 6px 9px; border: 1px solid #34495b; border-radius: 5px; color: #8ba3b5; background: #1b2b3d; }
+.result-pill.result-success { border-color: #35766f; background: #163c3e; color: var(--cyan); }
+.result-description { color: #8fa7ba; font-size: 11px; margin: 13px 0 17px; line-height: 1.7; }
+.steps-controls { display: flex; align-items: center; gap: 8px; }
+.step-button { display: inline-flex; justify-content: center; align-items: center; gap: 8px; border: 1px solid #2c4357; color: #bed1df; background: #182b3d; border-radius: 6px; min-height: 36px; min-width: 38px; padding: 7px 11px; font-size: 16px; }
+.step-button:not(:disabled):hover { border-color: var(--cyan); color: var(--cyan); }
+.play-button { font-size: 12px; background: #1d4b52; border-color: #32737a; color: var(--cyan); min-width: 122px; font-weight: 700; }
+.step-counter { margin-left: auto; white-space: nowrap; font: 600 12px var(--display-font); color: #a1b8cb; }
+.step-slider { appearance: none; display: block; width: 100%; height: 5px; border: 0; border-radius: 5px; background: linear-gradient(to right, var(--cyan) var(--progress, 0%), #294358 var(--progress, 0%)); margin: 20px 0 22px; cursor: pointer; }
+.step-slider::-webkit-slider-thumb { appearance: none; width: 13px; height: 13px; border: 3px solid var(--cyan); border-radius: 50%; background: #173441; }
+.step-slider::-moz-range-thumb { width: 9px; height: 9px; border: 3px solid var(--cyan); border-radius: 50%; background: #173441; }
+.step-slider:disabled { cursor: default; }
+.result-details { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; padding-top: 18px; border-top: 1px solid var(--panel-border); }
+.detail-heading { display: block; margin-bottom: 9px; color: #7894a9; font-size: 9px; letter-spacing: .13em; font-weight: 800; }
+.step-description { color: #c3d4df; font-size: 11px; line-height: 1.7; margin-bottom: 0; }
+.color-legend { display: flex; flex-wrap: wrap; gap: 7px; }
+.legend-chip { display: flex; align-items: center; gap: 6px; border: 1px solid #2e465a; background: #152b3e; color: #c2d1dd; border-radius: 5px; padding: 5px 7px; font-size: 10px; }
+.legend-swatch { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+.muted-label { font-size: 11px; color: var(--faint); }
+.site-footer { display: flex; justify-content: space-between; align-items: center; gap: 15px; padding: 24px 0 32px; color: #536f84; font: 600 9px var(--display-font); letter-spacing: .12em; }
+
+@media (max-width: 1090px) {
+  .app { padding: 0 23px; }
+  .workspace-layout { grid-template-columns: 304px minmax(0, 1fr); gap: 15px; }
+  .control-panel { padding: 19px; }
+  .graph-stage { height: 450px; }
+  .canvas-panel { min-height: 560px; }
+  .metric-card { padding: 15px 12px; }
+  .metric-top { font-size: 8px; }
+  .result-panel { padding: 20px; }
+}
+
+@media (max-width: 790px) {
+  .workspace-layout { grid-template-columns: 1fr; }
+  .sidebar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .sidebar .last-panel { grid-column: 1 / -1; }
+  .last-panel .mode-selector { max-width: 440px; }
+  .last-panel .button-outline { max-width: 440px; }
+  .heading-decor { display: none; }
+  .graph-stage { height: 470px; }
+  .canvas-panel { min-height: unset; }
+}
+
+@media (max-width: 560px) {
+  .app { padding: 0 14px; }
+  .topbar { min-height: 76px; }
+  .header-tags { display: none; }
+  .page-heading { padding: 26px 0 24px; }
+  .page-heading p { font-size: 12px; }
+  .sidebar { display: flex; flex-direction: column; }
+  .sidebar .last-panel { grid-column: auto; }
+  .control-panel { padding: 20px; }
+  .graph-stage { height: 370px; }
+  .canvas-toolbar { padding: 15px 13px; }
+  .canvas-title p { max-width: 180px; }
+  .icon-action { padding: 6px 9px; }
+  .icon-action span { display: none; }
+  .status-bar { padding: 12px; }
+  .status-label { display: none; }
+  .metrics { gap: 7px; }
+  .metric-card { padding: 13px 10px; }
+  .metric-top { font-size: 8px; letter-spacing: .02em; }
+  .metric-icon { display: none; }
+  .metric-card strong { font-size: 30px; }
+  .metric-card small { font-size: 9px; }
+  .result-panel { padding: 18px 15px; }
+  .result-details { grid-template-columns: 1fr; }
+  .steps-controls { gap: 5px; }
+  .step-button { min-width: 32px; padding: 7px; }
+  .play-button { min-width: 89px; }
+  .play-button span { font-size: 10px; }
+  .step-counter { font-size: 10px; }
+  .site-footer { font-size: 8px; line-height: 1.6; flex-direction: column; align-items: flex-start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}
+
+/* ==================================================
+   TEMA NEOBRUTALISTA
+   Colores planos, bordes negros y sombras sólidas.
+   ================================================== */
+:root {
+  color-scheme: light;
+  --background: #fff3d9;
+  --panel: #fffdf6;
+  --panel-light: #e9dfff;
+  --panel-border: #202020;
+  --field: #ffffff;
+  --cyan: #f9ce46;
+  --cyan-dim: #e9dfff;
+  --text: #202020;
+  --muted: #444444;
+  --faint: #555555;
+  --orange: #ff875e;
+  --radius: 0px;
+  --shadow: 5px 5px 0 #202020;
+  --body-font: Arial, sans-serif;
+  --display-font: 'Space Grotesk', Arial, sans-serif;
+}
+body { background: var(--background); }
+.topbar { border-bottom: 3px solid var(--text); }
+.brand-mark { background: #b9a0f5; color: var(--text); border: 3px solid; border-radius: 0; box-shadow: 3px 3px 0 var(--text); }
+.brand-copy strong span, .eyebrow, .heading-decor { color: var(--text); }
+.eyebrow-line { background: var(--text); height: 3px; }
+h1 { font-weight: 800; }
+h1 span { color: var(--text); background: #f9ce46; box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: 0 5px; }
+.header-tag { background: #fff; color: var(--text); border: 2px solid; border-radius: 0; box-shadow: 2px 2px 0 var(--text); }
+.tag-dot, .live-indicator { background: #a4df9a; border: 1px solid var(--text); box-shadow: none; }
+.panel, .metric-card { border: 3px solid var(--text); border-radius: 0; box-shadow: var(--shadow); }
+.sidebar, .main-column { gap: 23px; }
+.workspace-layout { gap: 24px; }
+.section-number { background: #b9a0f5; color: var(--text); border: 2px solid; border-radius: 0; box-shadow: 2px 2px 0 var(--text); }
+.field { border: 2px solid var(--text); color: var(--text); border-radius: 0; }
+.field:hover, .field:focus { border-color: var(--text); }
+.field:focus { box-shadow: 3px 3px 0 #b9a0f5; }
+.field::placeholder { color: #666; }
+.input-help code { color: var(--text); background: #e9dfff; border-radius: 0; }
+.button, .example-chip, .mode-button, .icon-action, .step-button { color: var(--text); border: 2px solid var(--text); border-radius: 0; box-shadow: 3px 3px 0 var(--text); font-weight: 700; }
+.button-primary { background: #f9ce46; }
+.button-secondary, .play-button { background: #b9a0f5; }
+.button-quiet, .button-outline, .example-chip, .mode-button, .icon-action, .step-button { background: #fff; }
+.button-quiet { margin-top: 10px; }
+.button:not(:disabled):hover, .example-chip:hover, .mode-button:hover, .icon-action:hover, .step-button:not(:disabled):hover { background: #f9ce46; color: var(--text); border-color: var(--text); }
+.button:not(:disabled):active, .example-chip:active, .mode-button:active, .icon-action:active, .step-button:not(:disabled):active { transform: translate(3px, 3px); box-shadow: none; }
+.button:disabled, .step-button:disabled { opacity: .45; box-shadow: none; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .graph-node:focus-visible { outline: 3px solid #7546c5; }
+.select-wrap:after { color: var(--text); }
+.algorithm-description { background: #e9dfff; color: var(--text); border: 2px solid var(--text); border-left-width: 6px; border-radius: 0; }
+.mode-button.active { background: #b9a0f5; color: var(--text); border-color: var(--text); }
+.canvas-toolbar { background: #b9a0f5; border-bottom: 3px solid var(--text); }
+.icon-action.danger-action:hover { background: #ff9c9c; color: var(--text); border-color: var(--text); }
+.graph-stage { background-color: #fffdf6; background-image: radial-gradient(#c9bfae 1px, transparent 1px); background-size: 20px 20px; }
+.graph-stage:before, .graph-stage:after, .axis-label { display: none; }
+.stage-corner { border-color: var(--text); }
+.stage-footer { color: #555; }
+.edge-visible { stroke: #202020; stroke-width: 2.8; opacity: 1; }
+.node-ring { fill: none; stroke: transparent; }
+.node-disk { stroke: #202020; stroke-width: 3; }
+.graph-node:not(.is-colored) .node-disk { fill: #fffdf6; }
+/* El atributo SVG fill del algoritmo determina el color final. */
+.graph-node.is-colored .node-disk { stroke: #202020; }
+.node-label, .graph-node.is-colored .node-label { fill: #202020; }
+.graph-node:hover .node-ring, .graph-node.is-selected .node-ring { stroke: #7546c5; stroke-width: 3; }
+.graph-node.is-pending .node-ring { stroke: #d44719; }
+.graph-node.is-pending .node-disk { stroke: #d44719; }
+.empty-symbol, .empty-state strong, .status-text, .status-label { color: var(--text); }
+.status-bar { background: #fff; border-top: 3px solid var(--text); }
+.status-pulse { background: #74bd73; border: 1px solid var(--text); }
+.error-text { color: #a51b24; }
+.metric-card:nth-child(1) { background: #fff; }
+.metric-card:nth-child(2) { background: #e9dfff; }
+.highlight-metric { background: #f9ce46; border-color: var(--text); }
+.metric-top, .metric-icon, .highlight-metric strong, .highlight-metric .metric-icon { color: var(--text); }
+.result-pill, .result-pill.result-success { border: 2px solid var(--text); border-radius: 0; color: var(--text); background: #e9dfff; }
+.result-pill.result-success { background: #a4df9a; }
+.result-description, .step-description, .step-counter, .detail-heading { color: var(--text); }
+.play-button { background: #b9a0f5; }
+.step-slider { height: 10px; border: 2px solid var(--text); border-radius: 0; background: linear-gradient(to right, #b9a0f5 var(--progress, 0%), #fff var(--progress, 0%)); }
+.step-slider::-webkit-slider-thumb { width: 17px; height: 17px; border: 2px solid var(--text); border-radius: 0; background: #f9ce46; }
+.step-slider::-moz-range-thumb { width: 13px; height: 13px; border: 2px solid var(--text); border-radius: 0; background: #f9ce46; }
+.legend-chip { background: #fff; color: var(--text); border: 2px solid var(--text); border-radius: 0; }
+.legend-swatch { border: 1px solid var(--text); border-radius: 0; }
+.site-footer { color: #444; }
+@media (max-width: 560px) {
+  :root { --shadow: 3px 3px 0 #202020; }
+  .workspace-layout { gap: 20px; }
+  .metrics { gap: 9px; }
+  .metric-card { padding: 12px 7px; border-width: 2px; }
+  .steps-controls { flex-wrap: wrap; }
+}
+</style> 
+</head>
+<body>
+  <div class="app">
+    <div class="page-heading" id="inicio">
+      <div>
+        <h1>Coloración <span>de grafos.</span></h1>
+      </div>
+    </div>
+
+    <div class="workspace-layout">
+      <aside class="sidebar" aria-label="Controles de la aplicación">
+        <section class="panel control-panel">
+          <div class="section-heading">
+            <span class="section-number">01</span>
+            <div><h2>Construir grafo</h2><p>Ingresa tus vértices y aristas.</p></div>
+          </div>
+
+          <label class="field-label" for="vertices-input">Vértices <span>separados por comas</span></label>
+          <input id="vertices-input" class="field" type="text" autocomplete="off" spellcheck="false" placeholder="A, B, C, D, E">
+
+          <label class="field-label" for="edges-input">Aristas <span>una por línea</span></label>
+          <textarea id="edges-input" class="field field-textarea" rows="6" spellcheck="false" placeholder="A-B&#10;A-C&#10;B-D"></textarea>
+          <p class="input-help">Ejemplo: <code>A-B</code> conecta A con B. También puedes crear el grafo directamente en el lienzo.</p>
+
+          <button id="build-btn" class="button button-secondary button-full" type="button">
+            <span class="button-icon">↗</span> Construir grafo
+          </button>
+
+          <div class="subdivider"></div>
+          <span class="field-label examples-label">O prueba un ejemplo</span>
+          <div class="examples">
+            <button type="button" class="example-chip" data-example="cycle">Ciclo C₅</button>
+            <button type="button" class="example-chip" data-example="complete">Completo K₄</button>
+            <button type="button" class="example-chip" data-example="bipartite">Bipartito K₃,₃</button>
+          </div>
+        </section>
+
+        <section class="panel control-panel">
+          <div class="section-heading">
+            <span class="section-number">02</span>
+            <div><h2>Elegir algoritmo</h2><p>Selecciona cómo asignar colores.</p></div>
+          </div>
+          <label class="field-label" for="algorithm-select">Algoritmo de coloración</label>
+          <div class="select-wrap">
+            <select id="algorithm-select" class="field" aria-describedby="algorithm-description">
+              <option value="greedy">Voraz (Greedy)</option>
+              <option value="welsh">Welsh–Powell</option>
+              <option value="dsatur" selected>DSATUR</option>
+              <option value="exact">Backtracking (óptimo, ≤12 vértices)</option>
+            </select>
+          </div>
+          <div id="algorithm-description" class="algorithm-description">
+            Elige primero el vértice con mayor saturación: aquel que tiene más colores diferentes entre sus vecinos ya coloreados.
+          </div>
+          <button id="run-btn" class="button button-primary button-full" type="button">
+            <span class="run-symbol" aria-hidden="true">▶</span> Ejecutar coloración
+          </button>
+          <button id="reset-colors-btn" class="button button-quiet button-full" type="button">↺ Quitar colores</button>
+        </section>
+
+        <section class="panel control-panel last-panel">
+          <div class="section-heading">
+            <span class="section-number">03</span>
+            <div><h2>Editar en el lienzo</h2><p>Selecciona una herramienta.</p></div>
+          </div>
+          <div class="mode-selector" role="group" aria-label="Herramientas de edición">
+            <button type="button" class="mode-button active" data-mode="move" aria-pressed="true" title="Mover vértices">
+              <span aria-hidden="true">✥</span><small>Mover</small>
+            </button>
+            <button type="button" class="mode-button" data-mode="connect" aria-pressed="false" title="Conectar vértices">
+              <span aria-hidden="true">⌁</span><small>Conectar</small>
+            </button>
+            <button type="button" class="mode-button" data-mode="delete" aria-pressed="false" title="Eliminar vértices o aristas">
+              <span aria-hidden="true">⌫</span><small>Eliminar</small>
+            </button>
+          </div>
+          <button id="add-node-btn" class="button button-outline button-full" type="button"><span class="plus-icon">＋</span> Añadir vértice</button>
+        </section>
+      </aside>
+
+      <main class="main-column">
+        <section class="panel canvas-panel" aria-label="Visualización del grafo">
+          <div class="canvas-toolbar">
+            <div class="canvas-title">
+              <span class="live-indicator" aria-hidden="true"></span>
+              <div><h2>Lienzo interactivo</h2><p id="canvas-mode-help">Arrastra los vértices para reorganizarlos.</p></div>
+            </div>
+            <div class="canvas-actions">
+              <button id="layout-btn" class="icon-action" type="button" title="Organizar vértices en círculo" aria-label="Organizar vértices">◎ <span>Ordenar</span></button>
+              <button id="clear-btn" class="icon-action danger-action" type="button" title="Vaciar grafo" aria-label="Vaciar grafo">× <span>Vaciar</span></button>
+            </div>
+          </div>
+          <div class="graph-stage" id="graph-stage">
+            <div class="stage-corner top-left" aria-hidden="true"></div>
+            <div class="stage-corner top-right" aria-hidden="true"></div>
+            <div class="stage-corner bottom-left" aria-hidden="true"></div>
+            <div class="stage-corner bottom-right" aria-hidden="true"></div>
+            <div class="axis-label axis-x" aria-hidden="true">X →</div>
+            <div class="axis-label axis-y" aria-hidden="true">Y ↑</div>
+            <svg id="graph-svg" viewBox="0 0 960 570" role="img" aria-label="Grafo no dirigido interactivo">
+              <g id="edges-layer"></g>
+              <g id="nodes-layer"></g>
+            </svg>
+            <div id="empty-state" class="empty-state" hidden>
+              <span class="empty-symbol" aria-hidden="true">◇</span>
+              <strong>El lienzo está vacío</strong>
+              <p>Ingresa un grafo o añade un vértice.</p>
+            </div>
+            <div class="stage-footer" aria-hidden="true"><span>FIG. 01 / GRAFO</span><span>VISTA 2D</span></div>
+          </div>
+          <div class="status-bar">
+            <div class="status-text"><span class="status-pulse"></span><span id="status-message" role="status" aria-live="polite">Grafo de ejemplo cargado. Selecciona un algoritmo para comenzar.</span></div>
+            <span class="status-label">READY / GRAFO</span>
+          </div>
+        </section>
+
+        <section class="metrics" aria-label="Estadísticas del grafo">
+          <div class="metric-card"><div class="metric-top"><span>VÉRTICES</span><span class="metric-icon">◌</span></div><strong id="vertex-count">0</strong><small>Nodos del grafo</small></div>
+          <div class="metric-card"><div class="metric-top"><span>ARISTAS</span><span class="metric-icon">⌁</span></div><strong id="edge-count">0</strong><small>Conexiones</small></div>
+          <div class="metric-card highlight-metric"><div class="metric-top"><span>COLORES USADOS</span><span class="metric-icon">◈</span></div><strong id="color-count">—</strong><small id="color-metric-label">Ejecuta un algoritmo</small></div>
+        </section>
+
+        <section class="panel result-panel" aria-labelledby="results-title">
+          <div class="results-header">
+            <div><div class="eyebrow small-eyebrow">RESULTADOS / 02</div><h2 id="results-title">Recorrido de coloración</h2></div>
+            <span id="result-pill" class="result-pill">SIN EJECUTAR</span>
+          </div>
+          <p id="result-description" class="result-description">Ejecuta un algoritmo para ver el orden en que se asignan los colores a cada vértice.</p>
+          <div class="steps-controls">
+            <button id="first-step-btn" class="step-button" type="button" title="Ir al inicio" aria-label="Ir al inicio" disabled>⇤</button>
+            <button id="prev-step-btn" class="step-button" type="button" title="Paso anterior" aria-label="Paso anterior" disabled>←</button>
+            <button id="play-btn" class="step-button play-button" type="button" disabled>▶ <span>Reproducir</span></button>
+            <button id="next-step-btn" class="step-button" type="button" title="Paso siguiente" aria-label="Paso siguiente" disabled>→</button>
+            <button id="last-step-btn" class="step-button" type="button" title="Ir al final" aria-label="Ir al final" disabled>⇥</button>
+            <span id="step-counter" class="step-counter">0 / 0</span>
+          </div>
+          <input id="step-slider" class="step-slider" type="range" min="0" max="0" value="0" aria-label="Avance de la coloración" disabled>
+          <div class="result-details">
+            <div>
+              <span class="detail-heading">PASO ACTUAL</span>
+              <p id="step-description" class="step-description">Sin pasos todavía.</p>
+            </div>
+            <div>
+              <span class="detail-heading">LEYENDA DE COLORES</span>
+              <div id="color-legend" class="color-legend"><span class="muted-label">Los colores aparecerán aquí.</span></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    "use strict";
+
+    // ------------------------------------------------------------
+    // 1. Elementos de la interfaz y estado del grafo
+    // ------------------------------------------------------------
+    const $ = (selector) => document.querySelector(selector);
+    const $$ = (selector) => document.querySelectorAll(selector);
+
+    const svg = $("#graph-svg");
+    const edgesLayer = $("#edges-layer");
+    const nodesLayer = $("#nodes-layer");
+    const verticesInput = $("#vertices-input");
+    const edgesInput = $("#edges-input");
+    const algorithmSelect = $("#algorithm-select");
+
+    const WIDTH = 960;
+    const HEIGHT = 570;
+    const MAX_NODES = 26;
+    const SVG_NS = "http://www.w3.org/2000/svg";
+
+    // En teléfonos se acerca la vista para que los vértices sean fáciles de tocar.
+    function adjustCanvasToScreen() {
+      const mobile = window.matchMedia("(max-width: 560px)").matches;
+      svg.setAttribute("viewBox", mobile ? "210 0 540 570" : "0 0 960 570");
+    }
+    window.addEventListener("resize", adjustCanvasToScreen);
+    adjustCanvasToScreen();
+
+    const palette = [
+      "#49c5c0", "#f2ae65", "#ad91f4", "#f17c99",
+      "#8cc96a", "#5e9cf0", "#e7cc5c", "#cc85d4",
+      "#f08d65", "#73cbb8", "#b3a7e8", "#e2a8ae"
+    ];
+
+    const explanations = {
+      greedy: "Recorre los vértices en el orden de entrada y asigna a cada uno el primer color disponible que no esté entre sus vecinos.",
+      welsh: "Ordena los vértices de mayor a menor grado y aplica una coloración voraz en ese orden.",
+      dsatur: "Elige primero el vértice con mayor saturación: aquel que tiene más colores diferentes entre sus vecinos ya coloreados.",
+      exact: "Busca mediante backtracking una coloración con el menor número posible de colores. Disponible para grafos de hasta 12 vértices."
+    };
+
+    const names = {
+      greedy: "Voraz (Greedy)",
+      welsh: "Welsh–Powell",
+      dsatur: "DSATUR",
+      exact: "Backtracking"
+    };
+
+    let nodes = [];
+    let edges = [];
+    let nextNodeId = 1;
+    let mode = "move";
+    let connectionStart = null;
+    let selectedNode = null;
+    let draggingNode = null;
+    let animationTimer = null;
+    let steps = [];
+    let stepIndex = 0;
+    let solvedWith = null;
+    let isOptimal = false;
+
+    // ------------------------------------------------------------
+    // 2. Funciones de apoyo
+    // ------------------------------------------------------------
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[char]);
+    }
+
+    function setStatus(message, error = false) {
+      const item = $("#status-message");
+      item.textContent = message;
+      item.classList.toggle("error-text", error);
+    }
+
+    function edgeKey(a, b) {
+      return [Math.min(a, b), Math.max(a, b)].join("-");
+    }
+
+    function labelFor(id) {
+      return nodes.find((node) => node.id === id)?.label ?? "?";
+    }
+
+    function colorFor(index) {
+      if (index < palette.length) return palette[index];
+      const hue = (index * 137.508 + 170) % 360;
+      return `hsl(${hue.toFixed(1)}, 65%, 62%)`;
+    }
+
+    function neighborsMap() {
+      const neighbors = new Map(nodes.map((node) => [node.id, new Set()]));
+      for (const { a, b } of edges) {
+        neighbors.get(a).add(b);
+        neighbors.get(b).add(a);
+      }
+      return neighbors;
+    }
+
+    function circularPosition(index, total) {
+      const angle = -Math.PI / 2 + (index * 2 * Math.PI) / Math.max(1, total);
+      const radius = total < 4 ? 145 : total < 10 ? 187 : 225;
+      return {
+        x: WIDTH / 2 + radius * Math.cos(angle),
+        y: HEIGHT / 2 + radius * Math.sin(angle)
+      };
+    }
+
+    function organizeNodes() {
+      nodes.forEach((node, index) => {
+        const point = circularPosition(index, nodes.length);
+        node.x = point.x;
+        node.y = point.y;
+      });
+      renderGraph();
+      setStatus("Vértices organizados en forma circular.");
+    }
+
+    function stopAnimation() {
+      clearInterval(animationTimer);
+      animationTimer = null;
+      updatePlayButton();
+    }
+
+    function resetSolution() {
+      stopAnimation();
+      steps = [];
+      stepIndex = 0;
+      solvedWith = null;
+      isOptimal = false;
+      updateResults();
+    }
+
+    function updateCounts() {
+      $("#vertex-count").textContent = nodes.length;
+      $("#edge-count").textContent = edges.length;
+    }
+
+    function syncInputs() {
+      verticesInput.value = nodes.map((node) => node.label).join(", ");
+      edgesInput.value = edges.map((edge) => {
+        return `${labelFor(edge.a)}-${labelFor(edge.b)}`;
+      }).join("\n");
+    }
+
+    function graphChanged(message) {
+      resetSolution();
+      updateCounts();
+      syncInputs();
+      renderGraph();
+      setStatus(message);
+    }
+
+    // ------------------------------------------------------------
+    // 3. Creación y edición del grafo
+    // ------------------------------------------------------------
+    function loadGraph(labels, pairs) {
+      if (labels.length > MAX_NODES) {
+        setStatus(`El máximo permitido es de ${MAX_NODES} vértices.`, true);
+        return false;
+      }
+
+      const uniqueLabels = new Set(labels);
+      if (uniqueLabels.size !== labels.length) {
+        setStatus("No se permiten nombres de vértices repetidos.", true);
+        return false;
+      }
+
+      const idByLabel = new Map();
+      const newNodes = labels.map((label, index) => {
+        const id = nextNodeId++;
+        idByLabel.set(label, id);
+        return { id, label, ...circularPosition(index, labels.length) };
+      });
+
+      const seen = new Set();
+      const newEdges = [];
+      for (const [first, second] of pairs) {
+        if (first === second) {
+          setStatus(`No se permiten lazos: ${first}-${second}.`, true);
+          return false;
+        }
+        if (!idByLabel.has(first) || !idByLabel.has(second)) {
+          setStatus(`La arista ${first}-${second} contiene un vértice inexistente.`, true);
+          return false;
+        }
+        const a = idByLabel.get(first);
+        const b = idByLabel.get(second);
+        const key = edgeKey(a, b);
+        if (!seen.has(key)) {
+          newEdges.push({ a, b });
+          seen.add(key);
+        }
+      }
+
+      nodes = newNodes;
+      edges = newEdges;
+      connectionStart = null;
+      selectedNode = null;
+      graphChanged("Grafo construido correctamente. Ahora selecciona un algoritmo.");
+      return true;
+    }
+
+    function parseAndBuild() {
+      const verticesText = verticesInput.value.trim();
+      const edgeLines = edgesInput.value.split(/[\n;]+/).map((line) => line.trim()).filter(Boolean);
+      let labels = verticesText ? verticesText.split(/[,;\s]+/).filter(Boolean) : [];
+      const pairs = [];
+      const labelPattern = /^[\p{L}\p{N}_]{1,12}$/u;
+
+      for (const label of labels) {
+        if (!labelPattern.test(label)) {
+          setStatus(`Nombre de vértice inválido: "${label}". Usa hasta 12 letras, números o _.`, true);
+          return;
+        }
+      }
+
+      for (const line of edgeLines) {
+        const match = line.match(/^([\p{L}\p{N}_]+)\s*(?:-|,|\s+)\s*([\p{L}\p{N}_]+)$/u);
+        if (!match || !labelPattern.test(match[1]) || !labelPattern.test(match[2])) {
+          setStatus(`Arista inválida: "${line}". Escribe una arista por línea (ejemplo: A-B).`, true);
+          return;
+        }
+        pairs.push([match[1], match[2]]);
+      }
+
+      // Si no se enumeran los vértices, se deducen de las aristas.
+      if (labels.length === 0) {
+        labels = [...new Set(pairs.flat())];
+      }
+      if (labels.length === 0) {
+        setStatus("Ingresa al menos un vértice para construir el grafo.", true);
+        return;
+      }
+      loadGraph(labels, pairs);
+    }
+
+    function nextLabel() {
+      const used = new Set(nodes.map((node) => node.label));
+      for (let i = 0; i < 26; i++) {
+        const candidate = String.fromCharCode(65 + i);
+        if (!used.has(candidate)) return candidate;
+      }
+      let counter = 1;
+      while (used.has(`V${counter}`)) counter++;
+      return `V${counter}`;
+    }
+
+    function addNode() {
+      if (nodes.length >= MAX_NODES) {
+        setStatus(`El límite es de ${MAX_NODES} vértices.`, true);
+        return;
+      }
+      const label = nextLabel();
+      const position = circularPosition(nodes.length, nodes.length + 1);
+      nodes.push({ id: nextNodeId++, label, ...position });
+      selectedNode = nodes[nodes.length - 1].id;
+      connectionStart = null;
+      graphChanged(`Vértice ${label} añadido. Usa “Conectar” para crear aristas.`);
+    }
+
+    function addEdge(a, b) {
+      if (a === b) {
+        setStatus("No es posible conectar un vértice consigo mismo.", true);
+        return;
+      }
+      if (edges.some((edge) => edgeKey(edge.a, edge.b) === edgeKey(a, b))) {
+        setStatus("Esa arista ya existe.", true);
+        return;
+      }
+      edges.push({ a, b });
+      graphChanged(`Arista ${labelFor(a)}-${labelFor(b)} añadida.`);
+    }
+
+    function removeNode(id) {
+      const label = labelFor(id);
+      nodes = nodes.filter((node) => node.id !== id);
+      edges = edges.filter((edge) => edge.a !== id && edge.b !== id);
+      connectionStart = null;
+      selectedNode = null;
+      graphChanged(`Vértice ${label} eliminado junto con sus aristas.`);
+    }
+
+    function removeEdge(key) {
+      const item = edges.find((edge) => edgeKey(edge.a, edge.b) === key);
+      if (!item) return;
+      edges = edges.filter((edge) => edgeKey(edge.a, edge.b) !== key);
+      graphChanged(`Arista ${labelFor(item.a)}-${labelFor(item.b)} eliminada.`);
+    }
+
+    // ------------------------------------------------------------
+    // 4. Dibujo SVG y controles del lienzo
+    // ------------------------------------------------------------
+    function currentAssignments() {
+      const assignments = new Map();
+      for (const step of steps.slice(0, stepIndex)) {
+        assignments.set(step.id, step.color);
+      }
+      return assignments;
+    }
+
+    function createSvg(tag, attrs) {
+      const element = document.createElementNS(SVG_NS, tag);
+      Object.entries(attrs).forEach(([key, value]) => element.setAttribute(key, value));
+      return element;
+    }
+
+    function renderGraph() {
+      edgesLayer.replaceChildren();
+      nodesLayer.replaceChildren();
+      $("#empty-state").hidden = nodes.length !== 0;
+      const assignments = currentAssignments();
+      const nodeById = new Map(nodes.map((node) => [node.id, node]));
+
+      edges.forEach(({ a, b }) => {
+        const first = nodeById.get(a);
+        const second = nodeById.get(b);
+        const group = createSvg("g", { class: "edge", "data-edge": edgeKey(a, b) });
+        const coords = { x1: first.x, y1: first.y, x2: second.x, y2: second.y };
+        group.appendChild(createSvg("line", { ...coords, class: "edge-visible" }));
+        group.appendChild(createSvg("line", { ...coords, class: "edge-hit" }));
+        edgesLayer.appendChild(group);
+      });
+
+      nodes.forEach((node) => {
+        const colorIndex = assignments.get(node.id);
+        const isColored = colorIndex !== undefined;
+        const isPending = connectionStart === node.id;
+        const isSelected = selectedNode === node.id;
+        const group = createSvg("g", {
+          class: `graph-node${isColored ? " is-colored" : ""}${isPending ? " is-pending" : ""}${isSelected ? " is-selected" : ""}`,
+          "data-node": node.id,
+          transform: `translate(${node.x}, ${node.y})`,
+          tabindex: "0",
+          role: "button",
+          "aria-label": `Vértice ${node.label}${isColored ? `, color ${colorIndex + 1}` : ", sin colorear"}`
+        });
+        group.appendChild(createSvg("circle", { r: 34, class: "node-ring" }));
+        const disk = createSvg("circle", { r: 25, class: "node-disk" });
+        if (isColored) disk.setAttribute("fill", colorFor(colorIndex));
+        group.appendChild(disk);
+        const text = createSvg("text", { class: "node-label", "text-anchor": "middle", dy: "0.36em" });
+        text.textContent = node.label;
+        group.appendChild(text);
+        nodesLayer.appendChild(group);
+      });
+    }
+
+    function toSvgPoint(event) {
+      const point = svg.createSVGPoint();
+      point.x = event.clientX;
+      point.y = event.clientY;
+      return point.matrixTransform(svg.getScreenCTM().inverse());
+    }
+
+    function handleNodeAction(id) {
+      if (mode === "delete") {
+        removeNode(id);
+        return;
+      }
+      if (mode === "connect") {
+        if (connectionStart === null) {
+          connectionStart = id;
+          setStatus(`Origen: ${labelFor(id)}. Selecciona el otro vértice.`);
+        } else if (connectionStart === id) {
+          connectionStart = null;
+          setStatus("Conexión cancelada.");
+        } else {
+          const first = connectionStart;
+          connectionStart = null;
+          addEdge(first, id);
+        }
+      } else {
+        selectedNode = id;
+      }
+      renderGraph();
+    }
+
+    svg.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      const nodeGroup = event.target.closest("[data-node]");
+      const edgeGroup = event.target.closest("[data-edge]");
+
+      if (nodeGroup) {
+        const id = Number(nodeGroup.dataset.node);
+        handleNodeAction(id);
+        if (mode === "move") {
+          draggingNode = id;
+          svg.setPointerCapture(event.pointerId);
+        }
+      } else if (edgeGroup && mode === "delete") {
+        removeEdge(edgeGroup.dataset.edge);
+      } else if (mode === "move") {
+        selectedNode = null;
+        renderGraph();
+      }
+    });
+
+    svg.addEventListener("pointermove", (event) => {
+      if (draggingNode === null) return;
+      const node = nodes.find((item) => item.id === draggingNode);
+      if (!node) return;
+      const point = toSvgPoint(event);
+      node.x = Math.max(40, Math.min(WIDTH - 40, point.x));
+      node.y = Math.max(40, Math.min(HEIGHT - 40, point.y));
+      renderGraph();
+    });
+
+    function releaseDrag() {
+      draggingNode = null;
+    }
+    svg.addEventListener("pointerup", releaseDrag);
+    svg.addEventListener("pointercancel", releaseDrag);
+    svg.addEventListener("lostpointercapture", releaseDrag);
+
+    svg.addEventListener("keydown", (event) => {
+      const nodeGroup = event.target.closest("[data-node]");
+      if (!nodeGroup || !["Enter", " "].includes(event.key)) return;
+      event.preventDefault();
+      const id = Number(nodeGroup.dataset.node);
+      handleNodeAction(id);
+      // El nodo vuelve a dibujarse, así que recuperamos el foco.
+      nodesLayer.querySelector(`[data-node="${id}"]`)?.focus();
+    });
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      connectionStart = null;
+      selectedNode = null;
+      $$(".mode-button").forEach((button) => {
+        const active = button.dataset.mode === mode;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", active);
+      });
+      const help = {
+        move: "Arrastra los vértices para reorganizarlos.",
+        connect: "Selecciona dos vértices para crear una arista.",
+        delete: "Haz clic en un vértice o una arista para eliminarlo."
+      };
+      $("#canvas-mode-help").textContent = help[mode];
+      $("#graph-stage").dataset.mode = mode;
+      renderGraph();
+      setStatus(help[mode]);
+    }
+
+    // ------------------------------------------------------------
+    // 5. Algoritmos de coloración
+    // ------------------------------------------------------------
+    function smallestAvailableColor(id, assignments, neighbors) {
+      const used = new Set();
+      for (const neighbor of neighbors.get(id)) {
+        if (assignments.has(neighbor)) used.add(assignments.get(neighbor));
+      }
+      let color = 0;
+      while (used.has(color)) color++;
+      return color;
+    }
+
+    function greedyColoring(order, neighbors) {
+      const assignments = new Map();
+      const resultSteps = [];
+      for (const id of order) {
+        const color = smallestAvailableColor(id, assignments, neighbors);
+        assignments.set(id, color);
+        resultSteps.push({ id, color });
+      }
+      return resultSteps;
+    }
+
+    function degreeOrderedIds(neighbors) {
+      return nodes.map((node) => node.id).sort((a, b) => {
+        return neighbors.get(b).size - neighbors.get(a).size || a - b;
+      });
+    }
+
+    function saturation(id, assignments, neighbors) {
+      const colors = new Set();
+      for (const adjacent of neighbors.get(id)) {
+        if (assignments.has(adjacent)) colors.add(assignments.get(adjacent));
+      }
+      return colors.size;
+    }
+
+    function selectDSATURVertex(assignments, neighbors) {
+      const remaining = nodes.filter((node) => !assignments.has(node.id));
+      remaining.sort((a, b) => {
+        return saturation(b.id, assignments, neighbors) - saturation(a.id, assignments, neighbors)
+          || neighbors.get(b.id).size - neighbors.get(a.id).size
+          || a.id - b.id;
+      });
+      return remaining[0]?.id;
+    }
+
+    function dsaturColoring(neighbors) {
+      const assignments = new Map();
+      const resultSteps = [];
+      while (assignments.size < nodes.length) {
+        const id = selectDSATURVertex(assignments, neighbors);
+        const color = smallestAvailableColor(id, assignments, neighbors);
+        assignments.set(id, color);
+        resultSteps.push({ id, color });
+      }
+      return resultSteps;
+    }
+
+    function countUsedColors(resultSteps) {
+      return resultSteps.length ? Math.max(...resultSteps.map((step) => step.color)) + 1 : 0;
+    }
+
+    function exactColoring(neighbors) {
+      // DSATUR da una cota superior inicial para acelerar la búsqueda.
+      const initialSteps = dsaturColoring(neighbors);
+      let bestCount = countUsedColors(initialSteps);
+      let bestAssignments = new Map(initialSteps.map((step) => [step.id, step.color]));
+      const assignments = new Map();
+
+      function search(usedColors) {
+        if (assignments.size === nodes.length) {
+          if (usedColors < bestCount) {
+            bestCount = usedColors;
+            bestAssignments = new Map(assignments);
+          }
+          return;
+        }
+        if (usedColors >= bestCount) return;
+
+        const id = selectDSATURVertex(assignments, neighbors);
+        const forbidden = new Set();
+        for (const neighbor of neighbors.get(id)) {
+          if (assignments.has(neighbor)) forbidden.add(assignments.get(neighbor));
+        }
+
+        // Se prueba primero reutilizar colores y después uno nuevo.
+        for (let color = 0; color <= usedColors; color++) {
+          if (forbidden.has(color)) continue;
+          const nextCount = Math.max(usedColors, color + 1);
+          if (nextCount >= bestCount) continue;
+          assignments.set(id, color);
+          search(nextCount);
+          assignments.delete(id);
+        }
+      }
+
+      search(0);
+
+      // Ordenamos las asignaciones finales para poder reproducirlas paso a paso.
+      const displayAssignments = new Map();
+      const resultSteps = [];
+      while (displayAssignments.size < nodes.length) {
+        const id = selectDSATURVertex(displayAssignments, neighbors);
+        const color = bestAssignments.get(id);
+        displayAssignments.set(id, color);
+        resultSteps.push({ id, color });
+      }
+      return resultSteps;
+    }
+
+    function verifyColoring(resultSteps) {
+      const assignments = new Map(resultSteps.map((step) => [step.id, step.color]));
+      return edges.every(({ a, b }) => assignments.get(a) !== assignments.get(b));
+    }
+
+    function executeColoring() {
+      if (!nodes.length) {
+        setStatus("Primero debes construir un grafo.", true);
+        return;
+      }
+      const chosen = algorithmSelect.value;
+      if (chosen === "exact" && nodes.length > 12) {
+        setStatus("Backtracking exacto admite como máximo 12 vértices. Prueba DSATUR.", true);
+        return;
+      }
+
+      stopAnimation();
+      const neighbors = neighborsMap();
+      let result;
+      if (chosen === "greedy") {
+        result = greedyColoring(nodes.map((node) => node.id), neighbors);
+      } else if (chosen === "welsh") {
+        result = greedyColoring(degreeOrderedIds(neighbors), neighbors);
+      } else if (chosen === "dsatur") {
+        result = dsaturColoring(neighbors);
+      } else {
+        result = exactColoring(neighbors);
+      }
+
+      if (!verifyColoring(result)) {
+        setStatus("No fue posible generar una coloración válida.", true);
+        return;
+      }
+      steps = result;
+      stepIndex = steps.length;
+      solvedWith = chosen;
+      isOptimal = chosen === "exact";
+      updateResults();
+      renderGraph();
+      setStatus(`Coloración completada con ${names[chosen]}: ${countUsedColors(steps)} color(es) utilizados.`);
+    }
+
+    // ------------------------------------------------------------
+    // 6. Reproductor de pasos y resultados
+    // ------------------------------------------------------------
+    function updatePlayButton() {
+      const button = $("#play-btn");
+      button.innerHTML = animationTimer ? "Ⅱ <span>Pausar</span>" : "▶ <span>Reproducir</span>";
+    }
+
+    function goToStep(index) {
+      if (!steps.length) return;
+      stepIndex = Math.max(0, Math.min(steps.length, index));
+      updateResults();
+      renderGraph();
+      if (stepIndex === steps.length) stopAnimation();
+    }
+
+    function togglePlayback() {
+      if (!steps.length) return;
+      if (animationTimer) {
+        stopAnimation();
+        return;
+      }
+      if (stepIndex === steps.length) goToStep(0);
+      animationTimer = setInterval(() => {
+        goToStep(stepIndex + 1);
+      }, 950);
+      updatePlayButton();
+    }
+
+    function updateResults() {
+      const hasSolution = steps.length > 0;
+      const fullColorCount = hasSolution ? countUsedColors(steps) : 0;
+      const assignments = currentAssignments();
+      const visibleColors = [...new Set(assignments.values())].sort((a, b) => a - b);
+      const buttons = [
+        "#first-step-btn", "#prev-step-btn", "#play-btn",
+        "#next-step-btn", "#last-step-btn", "#step-slider"
+      ];
+      buttons.forEach((selector) => { $(selector).disabled = !hasSolution; });
+      $("#prev-step-btn").disabled = !hasSolution || stepIndex === 0;
+      $("#first-step-btn").disabled = !hasSolution || stepIndex === 0;
+      $("#next-step-btn").disabled = !hasSolution || stepIndex === steps.length;
+      $("#last-step-btn").disabled = !hasSolution || stepIndex === steps.length;
+
+      const slider = $("#step-slider");
+      slider.max = steps.length;
+      slider.value = stepIndex;
+      slider.style.setProperty("--progress", `${hasSolution ? stepIndex / steps.length * 100 : 0}%`);
+      $("#step-counter").textContent = `${stepIndex} / ${steps.length}`;
+      $("#color-count").textContent = hasSolution ? fullColorCount : "—";
+      $("#color-metric-label").textContent = !hasSolution
+        ? "Ejecuta un algoritmo"
+        : isOptimal ? "Mínimo demostrado" : "No necesariamente mínimo";
+
+      const pill = $("#result-pill");
+      pill.textContent = hasSolution ? (isOptimal ? "ÓPTIMO" : "COLOREADO") : "SIN EJECUTAR";
+      pill.classList.toggle("result-success", hasSolution);
+      $("#result-description").textContent = hasSolution
+        ? `${names[solvedWith]} utilizó ${fullColorCount} color(es) para ${nodes.length} vértice(s). ` +
+          (isOptimal ? "Este resultado es óptimo: usa el mínimo posible." : "Este método es heurístico: puede existir una coloración con menos colores.")
+        : "Ejecuta un algoritmo para ver el orden en que se asignan los colores a cada vértice.";
+
+      if (!hasSolution) {
+        $("#step-description").textContent = "Sin pasos todavía.";
+      } else if (stepIndex === 0) {
+        $("#step-description").textContent = "Estado inicial: ningún vértice tiene un color asignado.";
+      } else {
+        const current = steps[stepIndex - 1];
+        $("#step-description").textContent =
+          `Paso ${stepIndex}: se asigna el color ${current.color + 1} al vértice ${labelFor(current.id)}.`;
+      }
+
+      const legend = $("#color-legend");
+      legend.replaceChildren();
+      if (!visibleColors.length) {
+        const message = document.createElement("span");
+        message.className = "muted-label";
+        message.textContent = hasSolution ? "Aún no hay vértices coloreados." : "Los colores aparecerán aquí.";
+        legend.append(message);
+      }
+      for (const color of visibleColors) {
+        const count = [...assignments.values()].filter((item) => item === color).length;
+        const chip = document.createElement("span");
+        chip.className = "legend-chip";
+        const swatch = document.createElement("span");
+        swatch.className = "legend-swatch";
+        swatch.style.background = colorFor(color);
+        chip.append(swatch, document.createTextNode(`Color ${color + 1} (${count})`));
+        legend.append(chip);
+      }
+      updatePlayButton();
+    }
+
+    // ------------------------------------------------------------
+    // 7. Ejemplos y eventos de los botones
+    // ------------------------------------------------------------
+    const examples = {
+      cycle: {
+        labels: ["A", "B", "C", "D", "E"],
+        edges: [["A", "B"], ["B", "C"], ["C", "D"], ["D", "E"], ["E", "A"]]
+      },
+      complete: {
+        labels: ["A", "B", "C", "D"],
+        edges: [["A", "B"], ["A", "C"], ["A", "D"], ["B", "C"], ["B", "D"], ["C", "D"]]
+      },
+      bipartite: {
+        labels: ["A", "B", "C", "D", "E", "F"],
+        edges: [["A", "D"], ["A", "E"], ["A", "F"], ["B", "D"], ["B", "E"], ["B", "F"], ["C", "D"], ["C", "E"], ["C", "F"]]
+      }
+    };
+
+    $("#build-btn").addEventListener("click", parseAndBuild);
+    $("#run-btn").addEventListener("click", executeColoring);
+    $("#reset-colors-btn").addEventListener("click", () => {
+      resetSolution();
+      renderGraph();
+      setStatus("Colores eliminados. El grafo permanece intacto.");
+    });
+    $("#add-node-btn").addEventListener("click", addNode);
+    $("#layout-btn").addEventListener("click", organizeNodes);
+    $("#clear-btn").addEventListener("click", () => {
+      nodes = [];
+      edges = [];
+      connectionStart = null;
+      selectedNode = null;
+      graphChanged("Lienzo vacío. Añade vértices para comenzar.");
+    });
+    algorithmSelect.addEventListener("change", () => {
+      $("#algorithm-description").textContent = explanations[algorithmSelect.value];
+      resetSolution();
+      renderGraph();
+      setStatus("Algoritmo seleccionado. Haz clic en “Ejecutar coloración”.");
+    });
+    $$(".mode-button").forEach((button) => {
+      button.addEventListener("click", () => setMode(button.dataset.mode));
+    });
+    $$(".example-chip").forEach((button) => {
+      button.addEventListener("click", () => {
+        const example = examples[button.dataset.example];
+        loadGraph(example.labels, example.edges);
+        setMode("move");
+        setStatus(`Ejemplo ${button.textContent.trim()} cargado.`);
+      });
+    });
+    $("#first-step-btn").addEventListener("click", () => goToStep(0));
+    $("#prev-step-btn").addEventListener("click", () => goToStep(stepIndex - 1));
+    $("#next-step-btn").addEventListener("click", () => goToStep(stepIndex + 1));
+    $("#last-step-btn").addEventListener("click", () => goToStep(steps.length));
+    $("#play-btn").addEventListener("click", togglePlayback);
+    $("#step-slider").addEventListener("input", (event) => {
+      stopAnimation();
+      goToStep(Number(event.target.value));
+    });
+
+    // Al abrir la aplicación se muestra un grafo listo para probar.
+    loadGraph(
+      ["A", "B", "C", "D", "E", "F", "G"],
+      [["A", "B"], ["A", "C"], ["A", "D"], ["B", "C"], ["B", "E"],
+       ["C", "D"], ["C", "F"], ["D", "F"], ["D", "G"], ["E", "F"],
+       ["E", "G"], ["F", "G"]]
+    );
+    $("#algorithm-description").textContent = explanations[algorithmSelect.value];
+  </script>
+</body>
+</html>
